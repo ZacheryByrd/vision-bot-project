@@ -10,5 +10,6 @@ namespace vision_bot_tracking
 
 // Each throws std::invalid_argument when its parameters are not usable.
 rclcpp::Node::SharedPtr make_drone_detector(const rclcpp::NodeOptions & options);
+rclcpp::Node::SharedPtr make_drone_tracker(const rclcpp::NodeOptions & options);
 
 }  // namespace vision_bot_tracking

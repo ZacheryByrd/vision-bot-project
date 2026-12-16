@@ -16,4 +16,10 @@ Eigen::Vector3d pixel_to_ray(double u, double v, const Eigen::Matrix3d & K);
 double bearing_sigma(
   double pixel_sigma_px, double fx, double pos_var_m2, double typical_range_m);
 
+// Midpoint of the closest points between two lines, each a point and a
+// direction. Callers check that the lines are not (nearly) parallel.
+Eigen::Vector3d closest_point(
+  const Eigen::Vector3d & o1, const Eigen::Vector3d & d1,
+  const Eigen::Vector3d & o2, const Eigen::Vector3d & d2);
+
 }  // namespace vision_bot_tracking

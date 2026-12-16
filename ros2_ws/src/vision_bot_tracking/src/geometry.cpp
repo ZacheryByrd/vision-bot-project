@@ -20,4 +20,18 @@ double bearing_sigma(
   return std::sqrt(pixel_term * pixel_term + pose_term_sq);
 }
 
+Eigen::Vector3d closest_point(
+  const Eigen::Vector3d & o1, const Eigen::Vector3d & d1,
+  const Eigen::Vector3d & o2, const Eigen::Vector3d & d2)
+{
+  // Parameters s, t of the closest points o1 + s d1 and o2 + t d2.
+  const Eigen::Vector3d w0 = o1 - o2;
+  const double a = d1.dot(d1), b = d1.dot(d2), c = d2.dot(d2);
+  const double d = d1.dot(w0), e = d2.dot(w0);
+  const double denom = a * c - b * b;
+  const double s = (b * e - c * d) / denom;
+  const double t = (a * e - b * d) / denom;
+  return 0.5 * ((o1 + s * d1) + (o2 + t * d2));
+}
+
 }  // namespace vision_bot_tracking

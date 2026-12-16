@@ -12,7 +12,7 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 find_package(Eigen3 REQUIRED)
 
 # Detection and geometry, no ROS dependencies: unit tested on their own.
-add_library(tracking_core SHARED src/detect.cpp src/geometry.cpp)
+add_library(tracking_core SHARED src/detect.cpp src/geometry.cpp src/drone_filter.cpp)
 target_include_directories(tracking_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
@@ -39,7 +39,17 @@ target_link_libraries(drone_detector detector_component)
 ament_target_dependencies(drone_detector rclcpp)
 install(TARGETS drone_detector DESTINATION lib/${PROJECT_NAME})
 
-install(TARGETS tracking_core detector_component
+# drone_tracker, built the same way.
+add_library(tracker_component SHARED src/tracker_node.cpp)
+target_link_libraries(tracker_component tracking_core)
+ament_target_dependencies(tracker_component rclcpp rclcpp_components vision_bot_interfaces)
+rclcpp_components_register_nodes(tracker_component "vision_bot_tracking::DroneTracker")
+add_executable(drone_tracker src/tracker_main.cpp)
+target_link_libraries(drone_tracker tracker_component)
+ament_target_dependencies(drone_tracker rclcpp)
+install(TARGETS drone_tracker DESTINATION lib/${PROJECT_NAME})
+
+install(TARGETS tracking_core detector_component tracker_component
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
@@ -54,10 +64,13 @@ if(BUILD_TESTING)
     FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
   ament_add_gtest(test_geometry test/test_geometry.cpp)
   target_link_libraries(test_geometry tracking_core)
+  ament_add_gtest(test_drone_filter test/test_drone_filter.cpp TIMEOUT 120)
+  target_link_libraries(test_drone_filter tracking_core)
 
   # The nodes over ROS.
   find_package(launch_testing_ament_cmake REQUIRED)
   add_launch_test(test/test_detector_node.py TIMEOUT 120)
+  add_launch_test(test/test_tracker_node.py TIMEOUT 120)
 endif()
 
 ament_package()
