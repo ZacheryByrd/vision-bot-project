@@ -157,6 +157,8 @@ def generate_launch_description():
             description="Start Gazebo (false for every robot after the first)."),
         DeclareLaunchArgument("entity", default_value="vision_bot",
                               description="Gazebo model name; unique per robot."),
+        DeclareLaunchArgument("with_sky_camera", default_value="false",
+                              description="Upward sky camera for drone tracking."),
         DeclareLaunchArgument("with_camera", default_value="true",
                               description="Include the camera (v1 line following)."),
         DeclareLaunchArgument("spawn_x", default_value="0.0"),
@@ -176,7 +178,7 @@ def generate_launch_description():
         launch_arguments={
             name: LaunchConfiguration(name)
             for name in ("gui", "rviz", "namespace", "start_gazebo", "entity", "with_camera",
-                         "spawn_x", "spawn_y", "spawn_yaw")
+                         "with_sky_camera", "spawn_x", "spawn_y", "spawn_yaw")
         }.items(),
     )
 

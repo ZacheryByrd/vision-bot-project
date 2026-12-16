@@ -50,7 +50,8 @@ def generate_launch_description():
     # with_camera:=false drops the camera (and its rendering cost) for the
     # two-robot setup, where v1 line following is not used.
     robot_description = ParameterValue(
-        Command(["xacro ", xacro_file, " with_camera:=", LaunchConfiguration("with_camera")]),
+        Command(["xacro ", xacro_file, " with_camera:=", LaunchConfiguration("with_camera"),
+                 " with_sky_camera:=", LaunchConfiguration("with_sky_camera")]),
         value_type=str)
 
     namespace = LaunchConfiguration("namespace")
@@ -90,6 +91,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "with_camera", default_value="true",
             description="Include the camera (needed for v1 line following)."),
+        DeclareLaunchArgument(
+            "with_sky_camera", default_value="false",
+            description="Include the upward sky camera (drone tracking)."),
         DeclareLaunchArgument("spawn_x", default_value="0.0"),
         DeclareLaunchArgument("spawn_y", default_value="0.0"),
         # Slightly above the floor so the wheels settle onto it instead of

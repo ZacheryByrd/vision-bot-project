@@ -137,6 +137,46 @@
   </gazebo>
   </xacro:if>
 
+  <!-- Sky camera for drone tracking (drone:=true turns it on). Points straight
+       up, behind the lidar mast: from (x=-0.06, z=0.06) the mast's top edge is
+       71 degrees off vertical, outside the 57-degree half field of view.
+       320x240 at 15 Hz keeps the rendering cost low for two robots. -->
+  <xacro:arg name="with_sky_camera" default="false"/>
+  <xacro:if value="$(arg with_sky_camera)">
+  <link name="sky_camera_link">
+    <visual><geometry><box size="0.02 0.03 0.01"/></geometry></visual>
+  </link>
+  <joint name="sky_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="sky_camera_link"/>
+    <!-- pitch -pi/2 turns the camera's viewing axis (+x) to +z -->
+    <origin xyz="-0.06 0 0.06" rpy="0 ${-pi/2} 0"/>
+  </joint>
+  <!-- Optical convention (z forward, x right, y down), the frame the image
+       and camera_info are expressed in. -->
+  <link name="sky_camera_optical_frame"/>
+  <joint name="sky_camera_optical_joint" type="fixed">
+    <parent link="sky_camera_link"/>
+    <child link="sky_camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <gazebo reference="sky_camera_link">
+    <sensor type="camera" name="sky_camera">
+      <update_rate>15.0</update_rate>
+      <camera>
+        <horizontal_fov>2.0</horizontal_fov>
+        <image><width>320</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>30</far></clip>
+      </camera>
+      <plugin name="sky_camera_controller" filename="libgazebo_ros_camera.so">
+        <camera_name>sky_camera</camera_name>
+        <frame_name>sky_camera_optical_frame</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+  </xacro:if>
+
   <!-- ===== v2 additions ===== -->
 
   <!-- 2D lidar on a short mast above the chassis (chassis top is z=0.03).

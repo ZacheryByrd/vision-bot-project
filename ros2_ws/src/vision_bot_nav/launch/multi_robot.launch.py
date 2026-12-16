@@ -21,8 +21,10 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
+from launch_ros.substitutions import FindPackageShare
 
 # Spawn poses are also AMCL's initial poses (the map frame is the world frame).
 ROBOTS = [
@@ -44,14 +46,26 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "rviz", default_value="false",
             description="Start one RViz per robot, each in its namespace."),
+        DeclareLaunchArgument(
+            "drone", default_value="false",
+            description="Drone tracking: sky cameras, a 30 Hz Gazebo clock and drone.launch.py."),
+        DeclareLaunchArgument(
+            "seed", default_value="-1",
+            description="Drone flight seed (drone:=true); -1 draws a fresh one."),
     ]
+    drone = LaunchConfiguration("drone")
+    # Gazebo's /clock defaults to 10 Hz, too slow for the drone's 30 Hz pose
+    # updates (sim-time nodes only see time move when /clock arrives).
+    clock_params = os.path.join(pkg_share, "config", "gazebo_clock.yaml")
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(get_package_share_directory("gazebo_ros"), "launch",
                          "gazebo.launch.py")),
         launch_arguments={"world": LaunchConfiguration("world"),
-                          "gui": LaunchConfiguration("gui")}.items(),
+                          "gui": LaunchConfiguration("gui"),
+                          "params_file": PythonExpression(
+                              ["'", clock_params, "' if '", drone, "' == 'true' else ''"])}.items(),
     )
 
     robots = [
@@ -64,6 +78,7 @@ def generate_launch_description():
                 "entity": r["name"],
                 "start_gazebo": "false",
                 "with_camera": "false",
+                "with_sky_camera": drone,
                 "spawn_x": str(r["x"]),
                 "spawn_y": str(r["y"]),
                 "spawn_yaw": str(r["yaw"]),
@@ -74,4 +89,11 @@ def generate_launch_description():
         for r in ROBOTS
     ]
 
-    return LaunchDescription(args + [gazebo] + robots)
+    # Found lazily, so vision_bot_drone_sim is only needed when drone:=true.
+    drone_nodes = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution(
+            [FindPackageShare("vision_bot_drone_sim"), "launch", "drone.launch.py"])),
+        launch_arguments={"seed": LaunchConfiguration("seed")}.items(),
+        condition=IfCondition(drone))
+
+    return LaunchDescription(args + [gazebo] + robots + [drone_nodes])

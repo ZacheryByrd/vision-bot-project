@@ -66,7 +66,8 @@ class DroneFlight(Node):
         self.set_state = self.create_client(SetEntityState, "/gazebo/set_entity_state")
         self.spawn = self.create_client(SpawnEntity, "/spawn_entity")
         self.t0 = None
-        self.spawned = False
+        self.spawn_future = None  # set once the spawn request is sent
+        self.spawned = False      # set once Gazebo has answered it
         self.create_timer(1.0 / self.rate_hz, self.tick)
 
     def spawn_drone(self):
@@ -78,15 +79,20 @@ class DroneFlight(Node):
         req.initial_pose.position.z = first.z
         # Already present (a restarted flight node) fails harmlessly; the pose
         # updates below move whichever drone is there.
-        self.spawn.call_async(req)
-        self.spawned = True
+        self.spawn_future = self.spawn.call_async(req)
 
     def tick(self):
         if not self.spawned:
-            if not (self.spawn.service_is_ready() and self.set_state.service_is_ready()):
+            if self.spawn_future is None:
+                if self.spawn.service_is_ready() and self.set_state.service_is_ready():
+                    self.spawn_drone()
                 return  # Gazebo still starting
-            self.spawn_drone()
-            return
+            if not self.spawn_future.done():
+                return  # wait for the spawn, or set_entity_state finds no drone
+            result = self.spawn_future.result()
+            reply = result.status_message if result else "no reply"
+            self.get_logger().info(f"drone spawn: {reply}")
+            self.spawned = True
         now = self.get_clock().now()
         if self.t0 is None:
             self.t0 = now
